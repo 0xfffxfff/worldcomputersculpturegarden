@@ -9,9 +9,14 @@ const CACHE_EXPIRATION_TIME = 12; // Seconds
 // const RPC_URL = Netlify.env.get("RPC_URL") || 'https://ethereum-sepolia-rpc.publicnode.com';
 // const RPC_URL = 'http://localhost:8545';
 
+// Tried in order. First our own mainnet node (rpc.0xfff.love; the key is a
+// server key, this code never runs in a browser), then public endpoints that
+// were verified working in Sept 2026. ethers' default provider remains the
+// last resort below.
 const RPC_URLS = [
-    'https://mainnet.infura.io/v3/812d37a6ecc04336b3ac75b102fe7a9e',
-    // 'https://mainnet.infura.io/v3/cd625a10fd7343a987a4463b1bc0873a',
+    'https://rpc.0xfff.love/k/5da02026c3456cc504ff050a550390a3',
+    'https://eth.drpc.org',
+    'https://ethereum-rpc.publicnode.com',
 ]
 
 export default async (req: Request, context: Context) => {
@@ -44,9 +49,20 @@ export default async (req: Request, context: Context) => {
         let statusCode, body, headers;
         console.log(`Fetching HTML from contract for ${path}`);
         try {
-            const provider =  new ethers.JsonRpcProvider(RPC_URLS[Math.floor(Math.random()*RPC_URLS.length)], 1);
-            const contract = new ethers.Contract(deploymentArtifact.address, deploymentArtifact.abi, provider);
-            [statusCode, body, headers] = await contract.request(resource, []);
+            let lastError: unknown;
+            for (const url of RPC_URLS) {
+                try {
+                    const provider = new ethers.JsonRpcProvider(url, 1, { staticNetwork: true });
+                    const contract = new ethers.Contract(deploymentArtifact.address, deploymentArtifact.abi, provider);
+                    [statusCode, body, headers] = await contract.request(resource, []);
+                    lastError = undefined;
+                    break;
+                } catch (error) {
+                    console.error(`RPC ${new URL(url).host} failed, trying next`, error);
+                    lastError = error;
+                }
+            }
+            if (lastError) throw lastError;
         } catch (error) {
             console.error("Error fetching HTML from contract using own RPCs, falling back to mainnet default provider", error);
             const provider = ethers.getDefaultProvider('mainnet')
