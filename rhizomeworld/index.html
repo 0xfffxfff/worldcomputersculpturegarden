@@ -494,11 +494,13 @@
               publicClient = viem.createPublicClient({
                 chain: window.viemChains.mainnet,
                 transport: viem.fallback([
-                  // Try multiple public endpoints for redundancy
-                  viem.http('https://eth.llamarpc.com'),
-                  viem.http('https://cloudflare-eth.com'),
-                  viem.http('https://ethereum.publicnode.com'),
-                  viem.http('https://mainnet.infura.io/v3/cd625a10fd7343a987a4463b1bc0873a'),
+                  // Our own node first. The key is bound by Origin to
+                  // *.worldcomputersculpture.garden, so it can sit in the page.
+                  viem.http('https://rpc.0xfff.love/k/6353e80c2739516e0036824b8d3a555b'),
+                  // Public endpoints verified working Sept 2026 (llamarpc and
+                  // cloudflare-eth had died and were hanging the first requests).
+                  viem.http('https://ethereum-rpc.publicnode.com'),
+                  viem.http('https://eth.drpc.org'),
                 ])
               });
 
