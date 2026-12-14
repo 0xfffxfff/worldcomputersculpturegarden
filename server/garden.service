@@ -1,0 +1,18 @@
+[Unit]
+Description=World Computer Sculpture Garden renderer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/data/garden/server
+ExecStart=/usr/local/bin/node mainnet.js
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+MemoryMax=384M
+
+[Install]
+WantedBy=multi-user.target
