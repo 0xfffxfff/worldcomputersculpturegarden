@@ -2,8 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createServer } = require('./mainnet');
 
-async function start(t, request, clock) {
-    const server = createServer(request, clock);
+async function start(t, request, clock, flowers) {
+    const server = createServer(request, clock, flowers);
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     t.after(() => server.close());
     return path => fetch('http://127.0.0.1:' + server.address().port + path);
@@ -50,4 +50,10 @@ test('a missing flower can appear later', async t => {
     const get = await start(t, async () => ++count === 1 ? [404n, ''] : [200n, '{}']);
     assert.equal((await get('/flower/4')).status, 404);
     assert.equal((await get('/flower/4')).status, 200);
+});
+
+test('preserves archived flower responses and renders new ones live', async t => {
+    const get = await start(t, async () => [200n, 'live'], Date.now, { 1: 'saved' });
+    assert.equal(await (await get('/flower/1')).text(), 'saved');
+    assert.equal(await (await get('/flower/2')).text(), 'live');
 });

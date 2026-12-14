@@ -10,7 +10,7 @@ function route(path) {
     if (/^\/flower\/[1-9][0-9]{0,19}$/.test(clean)) return clean.slice(1).split('/');
 }
 
-function createServer(request, now = Date.now) {
+function createServer(request, now = Date.now, flowers = {}) {
     const cache = new Map();
     const pending = new Map();
     async function render(resource, key) {
@@ -34,6 +34,13 @@ function createServer(request, now = Date.now) {
         if (!resource) return fail(404, 'Page not found ⚘');
         const key = resource.join('/');
         const flower = resource[0] === 'flower';
+        // Preserve the planter names resolved when these flowers were first viewed.
+        if (flower && Object.hasOwn(flowers, resource[1])) {
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+            res.setHeader('CDN-Cache-Control', 'public, s-maxage=31536000, must-revalidate');
+            return res.end(flowers[resource[1]]);
+        }
         const ttl = flower ? 31536000 : 12;
         let result = cache.get(key);
         if (!result || now() - result.time >= ttl * 1000) {
@@ -72,6 +79,6 @@ if (require.main === module) {
             catch { console.error('Garden RPC call failed'); }
         }
         throw Error('No available RPC');
-    }).listen(3333, '127.0.0.1');
+    }, Date.now, require('./flower-snapshot.json')).listen(3333, '127.0.0.1');
 }
 module.exports = { createServer };
